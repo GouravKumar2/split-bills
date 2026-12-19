@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
 import { getToken, getUser, clearLogin } from './api.js';
+import { Avatar } from './components.jsx';
 import Login from './pages/Login.jsx';
 import Groups from './pages/Groups.jsx';
 import Group from './pages/Group.jsx';
@@ -21,13 +22,18 @@ export default function App() {
   return (
     <>
       <header className="topbar">
-        <Link to="/groups" className="brand">Split Bills</Link>
-        {getToken() && (
-          <div>
-            <span className="who">{user?.name}</span>
-            <button className="small secondary" onClick={logout}>Logout</button>
-          </div>
-        )}
+        <div className="topbar-inner">
+          <Link to="/groups" className="brand">
+            <span className="logo">₹</span> Split Bills
+          </Link>
+          {getToken() && (
+            <div className="topbar-right">
+              <Avatar name={user?.name} size={32} />
+              <span className="who">{user?.name}</span>
+              <button className="small ghost" onClick={logout}>Logout</button>
+            </div>
+          )}
+        </div>
       </header>
 
       <main className="container">

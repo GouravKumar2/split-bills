@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getUser } from '../api.js';
-import { Message } from '../components.jsx';
+import { Avatar, Message } from '../components.jsx';
 
 export default function Groups() {
   const me = getUser();
@@ -56,15 +56,24 @@ export default function Groups() {
 
   return (
     <>
+      <h1 className="page-title">Hi, {me.name} 👋</h1>
+
       <div className="card">
         <h2>My groups</h2>
-        {loadingList && <p>Loading...</p>}
+        {loadingList && <p className="hint">Loading...</p>}
         {!loadingList && groups.length === 0 && <p className="hint">No groups yet. Create one below.</p>}
         <ul className="list">
           {groups.map((g) => (
             <li key={g.id}>
-              <Link to={'/groups/' + g.id}>{g.name}</Link>
-              <span className="hint">{g.member_count} members</span>
+              <Link to={'/groups/' + g.id} className="row-link">
+                <Avatar name={g.name} />
+                <span className="grow">
+                  <strong>{g.name}</strong>
+                  <br />
+                  <span className="hint">{g.member_count} members</span>
+                </span>
+                <span className="chevron">›</span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -76,15 +85,18 @@ export default function Groups() {
           <label>Group name</label>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Goa Trip" required />
 
-          <label>Members (you are always included)</label>
-          {users.filter((u) => u.id !== me.id).map((u) => (
-            <label key={u.id} className="check">
-              <input type="checkbox" checked={selected.includes(u.id)} onChange={() => toggleMember(u.id)} />
-              {u.name}
-            </label>
-          ))}
+          <label>Add friends (you are always included)</label>
+          <div className="chips">
+            {users.filter((u) => u.id !== me.id).map((u) => (
+              <label key={u.id} className={'chip' + (selected.includes(u.id) ? ' selected' : '')}>
+                <input type="checkbox" checked={selected.includes(u.id)} onChange={() => toggleMember(u.id)} />
+                <Avatar name={u.name} size={24} />
+                {u.name}
+              </label>
+            ))}
+          </div>
 
-          <button type="submit" disabled={saving}>{saving ? 'Creating...' : 'Create group'}</button>
+          <button type="submit" className="full" disabled={saving}>{saving ? 'Creating...' : 'Create group'}</button>
         </form>
         <Message message={message} />
       </div>

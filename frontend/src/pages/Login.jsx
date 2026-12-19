@@ -26,17 +26,21 @@ export default function Login() {
   }
 
   return (
-    <div className="card">
-      <h2>Login</h2>
-      <form onSubmit={handleSubmit}>
-        <label>Email</label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <label>Password</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <button type="submit" disabled={loading}>{loading ? 'Logging in...' : 'Login'}</button>
-      </form>
-      <Message message={message} />
-      <p className="hint">Demo users: amit@, riya@, karan@example.com. Password: password123</p>
+    <div className="login-wrap">
+      <div className="card login-card">
+        <div className="logo big">₹</div>
+        <h2>Welcome back</h2>
+        <p className="hint center">Log in to split expenses with your friends.</p>
+        <form onSubmit={handleSubmit}>
+          <label>Email</label>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label>Password</label>
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="submit" className="full" disabled={loading}>{loading ? 'Logging in...' : 'Login'}</button>
+        </form>
+        <Message message={message} />
+        <p className="hint center">Demo users: amit@, riya@, karan@example.com<br />Password: password123</p>
+      </div>
     </div>
   );
 }

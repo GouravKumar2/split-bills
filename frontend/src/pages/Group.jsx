@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, getUser } from '../api.js';
 import { formatRupees, rupeesToPaise } from '../money.js';
-import { Message } from '../components.jsx';
+import { Avatar, Message } from '../components.jsx';
 
 export default function Group() {
   const { id } = useParams();
@@ -32,18 +32,19 @@ export default function Group() {
       .finally(() => setLoading(false));
   }, [loadGroup]);
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) return <p className="hint">Loading...</p>;
   if (pageError) {
     return (
       <div className="card">
         <Message message={{ type: 'error', text: pageError }} />
-        <Link to="/groups">Back to groups</Link>
+        <Link to="/groups" className="back">← Back to groups</Link>
       </div>
     );
   }
 
   // id -> name, so we can show names instead of ids
   const nameOf = (userId) => group.members.find((m) => m.id === userId)?.name || 'Unknown';
+  const totalSpent = group.expenses.reduce((sum, e) => sum + e.amount, 0);
 
   async function handleAddExpense(e) {
     e.preventDefault();
@@ -87,8 +88,14 @@ export default function Group() {
 
   return (
     <>
-      <Link to="/groups">&larr; All groups</Link>
-      <h2>{group.name}</h2>
+      <Link to="/groups" className="back">← All groups</Link>
+
+      <div className="hero">
+        <h1>{group.name}</h1>
+        <div className="hero-total">{formatRupees(totalSpent)}</div>
+        <div className="hero-sub">total spent · {group.members.length} members</div>
+      </div>
+
       <Message message={message} />
 
       <div className="card">
@@ -96,11 +103,12 @@ export default function Group() {
         <ul className="list">
           {group.members.map((m) => (
             <li key={m.id}>
-              <span>{m.name}{m.id === me.id ? ' (you)' : ''}</span>
-              <span className={m.balance > 0 ? 'positive' : m.balance < 0 ? 'negative' : ''}>
-                {m.balance > 0 && 'gets back '}
-                {m.balance < 0 && 'owes '}
-                {formatRupees(Math.abs(m.balance))}
+              <Avatar name={m.name} />
+              <span className="grow">{m.name}{m.id === me.id && <span className="hint"> (you)</span>}</span>
+              <span className={'pill ' + (m.balance > 0 ? 'positive' : m.balance < 0 ? 'negative' : 'neutral')}>
+                {m.balance > 0 && 'gets back ' + formatRupees(m.balance)}
+                {m.balance < 0 && 'owes ' + formatRupees(-m.balance)}
+                {m.balance === 0 && 'settled up'}
               </span>
             </li>
           ))}
@@ -109,11 +117,16 @@ export default function Group() {
 
       <div className="card">
         <h3>Who pays whom</h3>
-        {group.suggestions.length === 0 && <p className="hint">All settled up!</p>}
+        {group.suggestions.length === 0 && <p className="hint">🎉 All settled up!</p>}
         <ul className="list">
           {group.suggestions.map((s) => (
             <li key={s.from + s.to}>
-              <span>{nameOf(s.from)} pays {nameOf(s.to)} {formatRupees(s.amount)}</span>
+              <Avatar name={nameOf(s.from)} size={32} />
+              <span className="grow">
+                {nameOf(s.from)} pays {nameOf(s.to)}
+                <br />
+                <strong>{formatRupees(s.amount)}</strong>
+              </span>
               <button className="small" disabled={settlingKey !== null} onClick={() => handleSettle(s)}>
                 {settlingKey === s.from + s.to ? 'Saving...' : 'Mark as paid'}
               </button>
@@ -127,17 +140,20 @@ export default function Group() {
         <form onSubmit={handleAddExpense}>
           <label>Description</label>
           <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Dinner" required />
-          <label>Amount (₹)</label>
-          <input value={amountText} onChange={(e) => setAmountText(e.target.value)} placeholder="900" inputMode="decimal" required />
+          <label>Amount</label>
+          <div className="amount-wrap">
+            <span>₹</span>
+            <input value={amountText} onChange={(e) => setAmountText(e.target.value)} placeholder="900" inputMode="decimal" required />
+          </div>
           <label>Paid by</label>
           <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
             {group.members.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
           </select>
-          <button type="submit" disabled={adding}>{adding ? 'Adding...' : 'Add expense'}</button>
+          <button type="submit" className="full" disabled={adding}>{adding ? 'Adding...' : 'Add expense'}</button>
         </form>
-        <p className="hint">Split equally between all {group.members.length} members.</p>
+        <p className="hint center">Split equally between all {group.members.length} members.</p>
       </div>
 
       <div className="card">
@@ -146,10 +162,11 @@ export default function Group() {
         <ul className="list">
           {group.expenses.map((e) => (
             <li key={e.id}>
-              <span>
+              <Avatar name={nameOf(e.paidBy)} size={36} />
+              <span className="grow">
                 {e.description}
                 <br />
-                <span className="hint">paid by {nameOf(e.paidBy)} · {new Date(e.createdAt).toLocaleDateString()}</span>
+                <span className="hint">{nameOf(e.paidBy)} paid · {new Date(e.createdAt).toLocaleDateString()}</span>
               </span>
               <strong>{formatRupees(e.amount)}</strong>
             </li>
@@ -158,12 +175,13 @@ export default function Group() {
 
         {group.settlements.length > 0 && (
           <>
-            <h3>Payments made</h3>
+            <h3 className="sub-title">Payments made</h3>
             <ul className="list">
               {group.settlements.map((s) => (
                 <li key={s.id}>
-                  <span>{nameOf(s.from)} paid {nameOf(s.to)}</span>
-                  <strong>{formatRupees(s.amount)}</strong>
+                  <Avatar name={nameOf(s.from)} size={36} />
+                  <span className="grow">{nameOf(s.from)} paid {nameOf(s.to)}</span>
+                  <strong className="positive-text">{formatRupees(s.amount)}</strong>
                 </li>
               ))}
             </ul>
